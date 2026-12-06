@@ -1,0 +1,8 @@
+{
+  "name": "Lanka Shield AI",
+  "description": "National multi-hazard disaster intelligence platform covering all 25 districts and 9 provinces of Sri Lanka with Google Maps, Gemini AI, Firebase, and satellite geospatial analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

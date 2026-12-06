@@ -1,0 +1,278 @@
+{
+  "entities": {
+    "Province": {
+      "title": "Province",
+      "description": "One of the 9 provinces of Sri Lanka.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "code": { "type": "string", "minLength": 2, "maxLength": 8 },
+        "capital": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "districtCount": { "type": "integer" },
+        "riskSummary": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "isPublic": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "code", "capital", "districtCount", "riskSummary", "isPublic", "updatedAt"]
+    },
+    "District": {
+      "title": "District",
+      "description": "One of the 25 administrative districts of Sri Lanka with baseline hazard telemetry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "provinceId": { "type": "string", "minLength": 2, "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "provinceName": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "code": { "type": "string", "minLength": 2, "maxLength": 8 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "populationEstimate": { "type": "integer" },
+        "activeAlertLevel": { "type": "string", "enum": ["normal", "advisory", "watch", "warning", "critical"] },
+        "primaryHazard": { "type": "string", "enum": ["flood", "landslide", "cyclone", "drought", "coastal", "extreme_rainfall"] },
+        "rainfall24hMm": { "type": "number" },
+        "riverStageStatus": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "soilSaturationPct": { "type": "number" },
+        "windGustKmh": { "type": "number" },
+        "geeFloodIndex": { "type": "number" },
+        "geeSlopeRisk": { "type": "number" },
+        "sourceAgency": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "sourceUrl": { "type": "string", "minLength": 8, "maxLength": 240 },
+        "isDemoBaseline": { "type": "boolean" },
+        "isPublic": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "name", "provinceId", "provinceName", "code", "lat", "lng",
+        "populationEstimate", "activeAlertLevel", "primaryHazard", "rainfall24hMm",
+        "riverStageStatus", "soilSaturationPct", "windGustKmh", "geeFloodIndex",
+        "geeSlopeRisk", "sourceAgency", "sourceUrl", "isDemoBaseline", "isPublic", "updatedAt"
+      ]
+    },
+    "OfficialAlert": {
+      "title": "OfficialAlert",
+      "description": "Official agency or baseline demonstration disaster advisory with preserved source URL.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 4, "maxLength": 160 },
+        "hazardType": { "type": "string", "enum": ["flood", "landslide", "cyclone", "drought", "coastal", "extreme_rainfall"] },
+        "severity": { "type": "string", "enum": ["advisory", "watch", "warning", "critical"] },
+        "status": { "type": "string", "enum": ["active", "archived"] },
+        "districtId": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "provinceId": { "type": "string", "minLength": 2, "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issuingAgency": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "sourceUrl": { "type": "string", "minLength": 8, "maxLength": 240 },
+        "officialInstructions": { "type": "string", "minLength": 8, "maxLength": 1200 },
+        "isDemoRecord": { "type": "boolean" },
+        "isPublic": { "type": "boolean" },
+        "createdByUid": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "hazardType", "severity", "status", "districtId",
+        "provinceId", "issuingAgency", "sourceUrl", "officialInstructions",
+        "isDemoRecord", "isPublic", "createdByUid", "createdAt", "updatedAt"
+      ]
+    },
+    "HazardObservation": {
+      "title": "HazardObservation",
+      "description": "Multi-hazard environmental or Earth Engine geospatial observation record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "districtId": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hazardType": { "type": "string", "enum": ["flood", "landslide", "cyclone", "drought", "coastal", "extreme_rainfall"] },
+        "observationLayer": { "type": "string", "enum": ["hydrology", "meteorology", "geotechnical", "satellite_gee"] },
+        "metricValue": { "type": "number" },
+        "metricUnit": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "riskBand": { "type": "string", "enum": ["low", "moderate", "elevated", "high", "severe"] },
+        "summary": { "type": "string", "minLength": 4, "maxLength": 500 },
+        "sourceName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "sourceUrl": { "type": "string", "minLength": 8, "maxLength": 240 },
+        "isDemoRecord": { "type": "boolean" },
+        "isPublic": { "type": "boolean" },
+        "observedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "districtId", "hazardType", "observationLayer", "metricValue",
+        "metricUnit", "riskBand", "summary", "sourceName", "sourceUrl",
+        "isDemoRecord", "isPublic", "observedAt"
+      ]
+    },
+    "CommunityReport": {
+      "title": "CommunityReport",
+      "description": "Citizen-submitted hazard incident report with Gemini classification and verification state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterUid": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "reporterName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "districtId": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "locality": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "hazardType": { "type": "string", "enum": ["flood", "landslide", "cyclone", "drought", "coastal", "extreme_rainfall"] },
+        "title": { "type": "string", "minLength": 4, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "hasPhoto": { "type": "boolean" },
+        "photoPreviewDataUrl": { "type": "string", "maxLength": 120000 },
+        "status": { "type": "string", "enum": ["unverified", "under_review", "verified", "rejected"] },
+        "aiHazardCategory": { "type": "string", "maxLength": 64 },
+        "aiSeveritySuggestion": { "type": "string", "maxLength": 32 },
+        "aiSummary": { "type": "string", "maxLength": 600 },
+        "reviewerNotes": { "type": "string", "maxLength": 500 },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "reporterUid", "reporterName", "districtId", "locality", "lat", "lng",
+        "hazardType", "title", "description", "hasPhoto", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "AiAnalysis": {
+      "title": "AiAnalysis",
+      "description": "Persisted Gemini AI advisory analysis record separated from official bulletins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "districtId": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "language": { "type": "string", "enum": ["en", "si", "ta"] },
+        "question": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "answerSummary": { "type": "string", "minLength": 4, "maxLength": 3000 },
+        "uncertainties": { "type": "string", "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "districtId", "language", "question", "answerSummary", "createdAt"]
+    },
+    "SimulationRun": {
+      "title": "SimulationRun",
+      "description": "Saved National Impact Simulator demonstration scenario run.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "districtId": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hazardType": { "type": "string", "enum": ["flood", "landslide", "cyclone", "drought", "coastal", "extreme_rainfall"] },
+        "intensityInput": { "type": "number" },
+        "saturationInput": { "type": "number" },
+        "mitigationInput": { "type": "number" },
+        "computedImpactScore": { "type": "number" },
+        "estimatedAffectedPop": { "type": "integer" },
+        "isSimulated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "userId", "districtId", "hazardType", "intensityInput",
+        "saturationInput", "mitigationInput", "computedImpactScore",
+        "estimatedAffectedPop", "isSimulated", "createdAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Lanka Shield AI user profile with isolated PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["citizen", "reviewer", "admin"] },
+        "preferredLanguage": { "type": "string", "enum": ["en", "si", "ta"] },
+        "homeDistrictId": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "ReviewerRecord": {
+      "title": "ReviewerRecord",
+      "description": "Trusted hazard report reviewer membership document for RBAC verification.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "grantedByUid": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedByUid", "grantedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator membership document for RBAC verification.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "grantedByUid": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedByUid", "grantedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable admin and reviewer action audit log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "actorEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "targetCollection": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "targetId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "details": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorUid", "actorEmail", "action", "targetCollection", "targetId", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/provinces/{provinceId}": {
+      "schema": { "$ref": "#/entities/Province" },
+      "description": "All 9 provinces of Sri Lanka."
+    },
+    "/districts/{districtId}": {
+      "schema": { "$ref": "#/entities/District" },
+      "description": "All 25 districts of Sri Lanka."
+    },
+    "/officialAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/OfficialAlert" },
+      "description": "Official and demonstration disaster advisories."
+    },
+    "/hazardObservations/{observationId}": {
+      "schema": { "$ref": "#/entities/HazardObservation" },
+      "description": "Multi-hazard environmental and GEE geospatial observations."
+    },
+    "/communityReports/{reportId}": {
+      "schema": { "$ref": "#/entities/CommunityReport" },
+      "description": "Citizen incident reports and verification workflow."
+    },
+    "/aiAnalyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/AiAnalysis" },
+      "description": "Saved Gemini AI assistant analyses per user."
+    },
+    "/simulationRuns/{runId}": {
+      "schema": { "$ref": "#/entities/SimulationRun" },
+      "description": "Saved impact simulator scenario runs per user."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles with strict owner/admin PII isolation."
+    },
+    "/reviewers/{reviewerId}": {
+      "schema": { "$ref": "#/entities/ReviewerRecord" },
+      "description": "Trusted report reviewer role registry."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin role registry."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin and reviewer audit trail."
+    }
+  }
+}

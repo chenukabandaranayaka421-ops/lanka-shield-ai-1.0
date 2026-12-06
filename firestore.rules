@@ -1,0 +1,463 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'chenuka835@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isReviewer() {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/reviewers/$(request.auth.uid))
+      );
+    }
+
+    function isValidHazard(h) {
+      return h in ['flood', 'landslide', 'cyclone', 'drought', 'coastal', 'extreme_rainfall'];
+    }
+
+    function isValidSriLankaProvinceId(id) {
+      return id in [
+        'western', 'central', 'southern', 'northern', 'eastern',
+        'north_western', 'north_central', 'uva', 'sabaragamuwa'
+      ];
+    }
+
+    function isValidSriLankaDistrictId(id) {
+      return id in [
+        'colombo', 'gampaha', 'kalutara',
+        'kandy', 'matale', 'nuwara_eliya',
+        'galle', 'matara', 'hambantota',
+        'jaffna', 'kilinochchi', 'mannar', 'vavuniya', 'mullaitivu',
+        'batticaloa', 'ampara', 'trincomalee',
+        'kurunegala', 'puttalam',
+        'anuradhapura', 'polonnaruwa',
+        'badulla', 'monaragala',
+        'ratnapura', 'kegalle'
+      ];
+    }
+
+    function isValidProvince(data) {
+      return data.keys().hasAll(['id', 'name', 'code', 'capital', 'districtCount', 'riskSummary', 'isPublic', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'code', 'capital', 'districtCount', 'riskSummary', 'isPublic', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidSriLankaProvinceId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 8
+        && data.capital is string && data.capital.size() >= 2 && data.capital.size() <= 60
+        && data.districtCount is int && data.districtCount >= 1 && data.districtCount <= 10
+        && data.riskSummary is string && data.riskSummary.size() >= 2 && data.riskSummary.size() <= 300
+        && data.isPublic is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDistrict(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'provinceId', 'provinceName', 'code', 'lat', 'lng',
+          'populationEstimate', 'activeAlertLevel', 'primaryHazard', 'rainfall24hMm',
+          'riverStageStatus', 'soilSaturationPct', 'windGustKmh', 'geeFloodIndex',
+          'geeSlopeRisk', 'sourceAgency', 'sourceUrl', 'isDemoBaseline', 'isPublic', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'provinceId', 'provinceName', 'code', 'lat', 'lng',
+          'populationEstimate', 'activeAlertLevel', 'primaryHazard', 'rainfall24hMm',
+          'riverStageStatus', 'soilSaturationPct', 'windGustKmh', 'geeFloodIndex',
+          'geeSlopeRisk', 'sourceAgency', 'sourceUrl', 'isDemoBaseline', 'isPublic', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidSriLankaDistrictId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 64
+        && isValidId(data.provinceId)
+        && isValidSriLankaProvinceId(data.provinceId)
+        && data.provinceName is string && data.provinceName.size() >= 2 && data.provinceName.size() <= 64
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 8
+        && data.lat is number && data.lat >= 5.0 && data.lat <= 10.5
+        && data.lng is number && data.lng >= 79.0 && data.lng <= 82.5
+        && data.populationEstimate is int && data.populationEstimate >= 10000
+        && data.activeAlertLevel in ['normal', 'advisory', 'watch', 'warning', 'critical']
+        && isValidHazard(data.primaryHazard)
+        && data.rainfall24hMm is number && data.rainfall24hMm >= 0
+        && data.riverStageStatus is string && data.riverStageStatus.size() >= 2 && data.riverStageStatus.size() <= 64
+        && data.soilSaturationPct is number && data.soilSaturationPct >= 0 && data.soilSaturationPct <= 100
+        && data.windGustKmh is number && data.windGustKmh >= 0
+        && data.geeFloodIndex is number && data.geeFloodIndex >= 0 && data.geeFloodIndex <= 100
+        && data.geeSlopeRisk is number && data.geeSlopeRisk >= 0 && data.geeSlopeRisk <= 100
+        && data.sourceAgency is string && data.sourceAgency.size() >= 2 && data.sourceAgency.size() <= 120
+        && data.sourceUrl is string && data.sourceUrl.size() >= 8 && data.sourceUrl.size() <= 240
+        && data.isDemoBaseline is bool
+        && data.isPublic is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOfficialAlert(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'hazardType', 'severity', 'status', 'districtId',
+          'provinceId', 'issuingAgency', 'sourceUrl', 'officialInstructions',
+          'isDemoRecord', 'isPublic', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'hazardType', 'severity', 'status', 'districtId',
+          'provinceId', 'issuingAgency', 'sourceUrl', 'officialInstructions',
+          'isDemoRecord', 'isPublic', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 160
+        && isValidHazard(data.hazardType)
+        && data.severity in ['advisory', 'watch', 'warning', 'critical']
+        && data.status in ['active', 'archived']
+        && isValidId(data.districtId)
+        && isValidSriLankaDistrictId(data.districtId)
+        && isValidId(data.provinceId)
+        && isValidSriLankaProvinceId(data.provinceId)
+        && data.issuingAgency is string && data.issuingAgency.size() >= 2 && data.issuingAgency.size() <= 120
+        && data.sourceUrl is string && data.sourceUrl.size() >= 8 && data.sourceUrl.size() <= 240
+        && data.officialInstructions is string && data.officialInstructions.size() >= 8 && data.officialInstructions.size() <= 1200
+        && data.isDemoRecord is bool
+        && data.isPublic is bool
+        && data.createdByUid is string && data.createdByUid.size() >= 2 && data.createdByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHazardObservation(data) {
+      return data.keys().hasAll([
+          'id', 'districtId', 'hazardType', 'observationLayer', 'metricValue',
+          'metricUnit', 'riskBand', 'summary', 'sourceName', 'sourceUrl',
+          'isDemoRecord', 'isPublic', 'observedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'districtId', 'hazardType', 'observationLayer', 'metricValue',
+          'metricUnit', 'riskBand', 'summary', 'sourceName', 'sourceUrl',
+          'isDemoRecord', 'isPublic', 'observedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.districtId)
+        && isValidSriLankaDistrictId(data.districtId)
+        && isValidHazard(data.hazardType)
+        && data.observationLayer in ['hydrology', 'meteorology', 'geotechnical', 'satellite_gee']
+        && data.metricValue is number
+        && data.metricUnit is string && data.metricUnit.size() >= 1 && data.metricUnit.size() <= 32
+        && data.riskBand in ['low', 'moderate', 'elevated', 'high', 'severe']
+        && data.summary is string && data.summary.size() >= 4 && data.summary.size() <= 500
+        && data.sourceName is string && data.sourceName.size() >= 2 && data.sourceName.size() <= 120
+        && data.sourceUrl is string && data.sourceUrl.size() >= 8 && data.sourceUrl.size() <= 240
+        && data.isDemoRecord is bool
+        && data.isPublic is bool
+        && data.observedAt is timestamp;
+    }
+
+    function isValidCommunityReport(data) {
+      return data.keys().hasAll([
+          'id', 'reporterUid', 'reporterName', 'districtId', 'locality', 'lat', 'lng',
+          'hazardType', 'title', 'description', 'hasPhoto', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'reporterUid', 'reporterName', 'districtId', 'locality', 'lat', 'lng',
+          'hazardType', 'title', 'description', 'hasPhoto', 'photoPreviewDataUrl',
+          'status', 'aiHazardCategory', 'aiSeveritySuggestion', 'aiSummary',
+          'reviewerNotes', 'reviewedByUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.reporterUid is string && data.reporterUid.size() >= 2 && data.reporterUid.size() <= 128
+        && data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 80
+        && isValidId(data.districtId)
+        && isValidSriLankaDistrictId(data.districtId)
+        && data.locality is string && data.locality.size() >= 2 && data.locality.size() <= 120
+        && data.lat is number && data.lat >= 5.0 && data.lat <= 10.5
+        && data.lng is number && data.lng >= 79.0 && data.lng <= 82.5
+        && isValidHazard(data.hazardType)
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 140
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 1500
+        && data.hasPhoto is bool
+        && (!data.keys().hasAny(['photoPreviewDataUrl']) || (data.photoPreviewDataUrl is string && data.photoPreviewDataUrl.size() <= 120000))
+        && data.status in ['unverified', 'under_review', 'verified', 'rejected']
+        && (!data.keys().hasAny(['aiHazardCategory']) || (data.aiHazardCategory is string && data.aiHazardCategory.size() <= 64))
+        && (!data.keys().hasAny(['aiSeveritySuggestion']) || (data.aiSeveritySuggestion is string && data.aiSeveritySuggestion.size() <= 32))
+        && (!data.keys().hasAny(['aiSummary']) || (data.aiSummary is string && data.aiSummary.size() <= 600))
+        && (!data.keys().hasAny(['reviewerNotes']) || (data.reviewerNotes is string && data.reviewerNotes.size() <= 500))
+        && (!data.keys().hasAny(['reviewedByUid']) || (data.reviewedByUid is string && data.reviewedByUid.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiAnalysis(data) {
+      return data.keys().hasAll(['id', 'userId', 'districtId', 'language', 'question', 'answerSummary', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'districtId', 'language', 'question', 'answerSummary', 'uncertainties', 'createdAt'])
+        && isValidId(data.id)
+        && data.userId is string && data.userId.size() >= 2 && data.userId.size() <= 128
+        && isValidId(data.districtId)
+        && isValidSriLankaDistrictId(data.districtId)
+        && data.language in ['en', 'si', 'ta']
+        && data.question is string && data.question.size() >= 2 && data.question.size() <= 1000
+        && data.answerSummary is string && data.answerSummary.size() >= 4 && data.answerSummary.size() <= 3000
+        && (!data.keys().hasAny(['uncertainties']) || (data.uncertainties is string && data.uncertainties.size() <= 800))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSimulationRun(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'districtId', 'hazardType', 'intensityInput',
+          'saturationInput', 'mitigationInput', 'computedImpactScore',
+          'estimatedAffectedPop', 'isSimulated', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'districtId', 'hazardType', 'intensityInput',
+          'saturationInput', 'mitigationInput', 'computedImpactScore',
+          'estimatedAffectedPop', 'isSimulated', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.userId is string && data.userId.size() >= 2 && data.userId.size() <= 128
+        && isValidId(data.districtId)
+        && isValidSriLankaDistrictId(data.districtId)
+        && isValidHazard(data.hazardType)
+        && data.intensityInput is number && data.intensityInput >= 0 && data.intensityInput <= 1000
+        && data.saturationInput is number && data.saturationInput >= 0 && data.saturationInput <= 100
+        && data.mitigationInput is number && data.mitigationInput >= 0 && data.mitigationInput <= 100
+        && data.computedImpactScore is number && data.computedImpactScore >= 0 && data.computedImpactScore <= 100
+        && data.estimatedAffectedPop is int && data.estimatedAffectedPop >= 0
+        && data.isSimulated == true
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'preferredLanguage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'preferredLanguage', 'homeDistrictId', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 2 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role in ['citizen', 'reviewer', 'admin']
+        && data.preferredLanguage in ['en', 'si', 'ta']
+        && (!data.keys().hasAny(['homeDistrictId']) || (data.homeDistrictId is string && data.homeDistrictId.size() <= 32))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoleRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedByUid', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedByUid', 'grantedAt'])
+        && data.uid is string && data.uid.size() >= 2 && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.grantedByUid is string && data.grantedByUid.size() >= 2 && data.grantedByUid.size() <= 128
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'actorUid', 'actorEmail', 'action', 'targetCollection', 'targetId', 'details', 'createdAt'])
+        && data.keys().hasOnly(['id', 'actorUid', 'actorEmail', 'action', 'targetCollection', 'targetId', 'details', 'createdAt'])
+        && isValidId(data.id)
+        && data.actorUid is string && data.actorUid.size() >= 2 && data.actorUid.size() <= 128
+        && data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 160
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 80
+        && data.targetCollection is string && data.targetCollection.size() >= 2 && data.targetCollection.size() <= 64
+        && data.targetId is string && data.targetId.size() >= 2 && data.targetId.size() <= 64
+        && data.details is string && data.details.size() >= 2 && data.details.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    match /provinces/{provinceId} {
+      allow get: if isValidId(provinceId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+      allow create: if isAdmin() && isValidId(provinceId) && isValidProvince(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(provinceId) && isValidProvince(incoming()) && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'code', 'capital', 'districtCount', 'riskSummary', 'isPublic', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(provinceId);
+    }
+
+    match /districts/{districtId} {
+      allow get: if isValidId(districtId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+      allow create: if isAdmin() && isValidId(districtId) && isValidDistrict(incoming())
+        && exists(/databases/$(database)/documents/provinces/$(incoming().provinceId))
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(districtId) && isValidDistrict(incoming())
+        && incoming().provinceId == existing().provinceId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'activeAlertLevel', 'primaryHazard', 'rainfall24hMm', 'riverStageStatus',
+          'soilSaturationPct', 'windGustKmh', 'geeFloodIndex', 'geeSlopeRisk',
+          'sourceAgency', 'sourceUrl', 'isDemoBaseline', 'isPublic', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(districtId);
+    }
+
+    match /officialAlerts/{alertId} {
+      allow get: if isValidId(alertId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+      allow create: if isAdmin() && isValidId(alertId) && isValidOfficialAlert(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(alertId) && isValidOfficialAlert(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'hazardType', 'severity', 'status', 'districtId', 'provinceId',
+          'issuingAgency', 'sourceUrl', 'officialInstructions', 'isDemoRecord', 'isPublic', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(alertId);
+    }
+
+    match /hazardObservations/{observationId} {
+      allow get: if isValidId(observationId) && existing().isPublic == true;
+      allow list: if existing().isPublic == true;
+      allow create: if isAdmin() && isValidId(observationId) && isValidHazardObservation(incoming())
+        && incoming().observedAt == request.time;
+      allow update: if isAdmin() && isValidId(observationId) && isValidHazardObservation(incoming())
+        && incoming().districtId == existing().districtId
+        && incoming().observedAt == existing().observedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'metricValue', 'metricUnit', 'riskBand', 'summary', 'sourceName', 'sourceUrl', 'isDemoRecord', 'isPublic'
+        ]);
+      allow delete: if isAdmin() && isValidId(observationId);
+    }
+
+    match /communityReports/{reportId} {
+      allow get: if isValidId(reportId) && (
+        existing().status == 'verified' ||
+        (isSignedIn() && existing().reporterUid == request.auth.uid) ||
+        isReviewer()
+      );
+      allow list: if existing().status == 'verified' ||
+        (isSignedIn() && existing().reporterUid == request.auth.uid) ||
+        isReviewer();
+      allow create: if isVerifiedUser() && isValidId(reportId) && isValidCommunityReport(incoming())
+        && incoming().reporterUid == request.auth.uid
+        && incoming().status == 'unverified'
+        && !incoming().keys().hasAny(['reviewerNotes', 'reviewedByUid'])
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(reportId) && isValidCommunityReport(incoming())
+        && incoming().reporterUid == existing().reporterUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isReviewer()
+            && incoming().reviewedByUid == request.auth.uid
+            && incoming().districtId == existing().districtId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'reviewerNotes', 'reviewedByUid', 'aiHazardCategory',
+              'aiSeveritySuggestion', 'aiSummary', 'updatedAt'
+            ])) ||
+          (existing().reporterUid == request.auth.uid
+            && existing().status == 'unverified'
+            && incoming().status == 'unverified'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'locality', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    match /aiAnalyses/{analysisId} {
+      allow get: if isValidId(analysisId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(analysisId) && isValidAiAnalysis(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(analysisId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /simulationRuns/{runId} {
+      allow get: if isValidId(runId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(runId) && isValidSimulationRun(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(runId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && (incoming().role == 'citizen' || (isAdmin() && incoming().role == 'admin'))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(userId) && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'preferredLanguage', 'homeDistrictId', 'updatedAt'
+          ])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'role', 'displayName', 'preferredLanguage', 'homeDistrictId', 'updatedAt'
+          ]))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /reviewers/{reviewerId} {
+      allow get: if isValidId(reviewerId) && (isOwner(reviewerId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(reviewerId) && isValidRoleRecord(incoming())
+        && incoming().uid == reviewerId
+        && incoming().grantedByUid == request.auth.uid
+        && incoming().grantedAt == request.time;
+      allow delete: if isAdmin() && isValidId(reviewerId);
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(adminId) && isValidRoleRecord(incoming())
+        && incoming().uid == adminId
+        && incoming().grantedByUid == request.auth.uid
+        && incoming().grantedAt == request.time;
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    match /auditLogs/{logId} {
+      allow get, list: if isReviewer();
+      allow create: if isValidId(logId) && isValidAuditLog(incoming())
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() ||
+          (isReviewer()
+            && incoming().targetCollection == 'communityReports'
+            && incoming().action in ['REPORT_UNVERIFIED', 'REPORT_UNDER_REVIEW', 'REPORT_VERIFIED', 'REPORT_REJECTED'])
+        );
+      allow update, delete: if false;
+    }
+  }
+}
